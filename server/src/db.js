@@ -115,6 +115,7 @@ db.exec(`
     user_id        INTEGER NOT NULL REFERENCES users(id),
     status         TEXT NOT NULL DEFAULT 'processing',
     payment_method TEXT NOT NULL,
+    payment_address TEXT NOT NULL DEFAULT '',
     subtotal_cents INTEGER NOT NULL,
     shipping_cents INTEGER NOT NULL DEFAULT 0,
     total_cents    INTEGER NOT NULL,
@@ -140,12 +141,118 @@ db.exec(`
     weight_grams REAL NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS yachts (
+    id                       INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug                     TEXT NOT NULL UNIQUE,
+    name                     TEXT NOT NULL,
+    make                     TEXT NOT NULL,
+    model                    TEXT NOT NULL,
+    year                     INTEGER NOT NULL,
+    length_m                 REAL NOT NULL,
+    capacity                 INTEGER NOT NULL,
+    location                 TEXT NOT NULL,
+    country_code             TEXT NOT NULL DEFAULT '',
+    region                   TEXT NOT NULL DEFAULT '',
+    city                     TEXT NOT NULL DEFAULT '',
+    currency                 TEXT NOT NULL DEFAULT 'USD',
+    description              TEXT NOT NULL DEFAULT '',
+    amenities                TEXT NOT NULL DEFAULT '[]',
+    images                   TEXT NOT NULL DEFAULT '[]',
+    sale_price_cents         INTEGER NOT NULL DEFAULT 0,
+    rental_daily_cents       INTEGER NOT NULL DEFAULT 0,
+    sale_enabled             INTEGER NOT NULL DEFAULT 0,
+    rental_enabled           INTEGER NOT NULL DEFAULT 0,
+    captain_available        INTEGER NOT NULL DEFAULT 0,
+    crew_available           INTEGER NOT NULL DEFAULT 0,
+    captain_daily_cents      INTEGER NOT NULL DEFAULT 0,
+    crew_daily_cents         INTEGER NOT NULL DEFAULT 0,
+    featured                 INTEGER NOT NULL DEFAULT 0,
+    published                INTEGER NOT NULL DEFAULT 0,
+    deleted                  INTEGER NOT NULL DEFAULT 0,
+    created_at               TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at               TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS yacht_deals (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id             INTEGER NOT NULL REFERENCES users(id),
+    yacht_id            INTEGER NOT NULL REFERENCES yachts(id),
+    kind                TEXT NOT NULL,
+    status              TEXT NOT NULL DEFAULT 'awaiting_payment',
+    payment_status      TEXT NOT NULL DEFAULT 'pending',
+    payment_method      TEXT NOT NULL DEFAULT 'bitcoin',
+    payment_address     TEXT NOT NULL DEFAULT '',
+    currency            TEXT NOT NULL DEFAULT 'USD',
+    total_cents         INTEGER NOT NULL,
+    amount_due_cents    INTEGER NOT NULL,
+    payment_percent     INTEGER NOT NULL,
+    start_date          TEXT,
+    end_date            TEXT,
+    rental_cancellation_terms TEXT NOT NULL DEFAULT '',
+    rental_cancellation_days INTEGER NOT NULL DEFAULT 14,
+    guest_count         INTEGER,
+    captain             INTEGER NOT NULL DEFAULT 0,
+    crew                INTEGER NOT NULL DEFAULT 0,
+    customer_name       TEXT NOT NULL,
+    email               TEXT NOT NULL,
+    phone               TEXT NOT NULL DEFAULT '',
+    message             TEXT NOT NULL DEFAULT '',
+    created_at          TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at          TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS yacht_offers (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id         INTEGER NOT NULL REFERENCES users(id),
+    yacht_id        INTEGER NOT NULL REFERENCES yachts(id),
+    amount_cents    INTEGER NOT NULL,
+    currency        TEXT NOT NULL DEFAULT 'USD',
+    message         TEXT NOT NULL DEFAULT '',
+    status          TEXT NOT NULL DEFAULT 'pending',
+    admin_note      TEXT NOT NULL DEFAULT '',
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS yacht_settings (
+    id                          INTEGER PRIMARY KEY CHECK (id = 1),
+    purchase_deposit_percent    INTEGER NOT NULL DEFAULT 10,
+    rental_deposit_percent      INTEGER NOT NULL DEFAULT 30,
+    rental_cancellation_days    INTEGER NOT NULL DEFAULT 14,
+    rental_cancellation_terms   TEXT NOT NULL DEFAULT 'Cancellation terms are confirmed with your booking specialist before payment.',
+    updated_at                  TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
   CREATE INDEX IF NOT EXISTS idx_orders_user_created ON orders(user_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_yachts_published ON yachts(published, deleted, featured);
+  CREATE INDEX IF NOT EXISTS idx_yacht_deals_user_created ON yacht_deals(user_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_yacht_deals_dates ON yacht_deals(yacht_id, start_date, end_date, status);
+  CREATE INDEX IF NOT EXISTS idx_yacht_offers_user_created ON yacht_offers(user_id, created_at DESC);
 `);
+
+db.prepare('INSERT OR IGNORE INTO yacht_settings (id) VALUES (1)').run();
+
+const yachtCols = db.prepare('PRAGMA table_info(yachts)').all().map((c) => c.name);
+if (!yachtCols.includes('country_code')) db.exec("ALTER TABLE yachts ADD COLUMN country_code TEXT NOT NULL DEFAULT ''");
+if (!yachtCols.includes('region')) db.exec("ALTER TABLE yachts ADD COLUMN region TEXT NOT NULL DEFAULT ''");
+if (!yachtCols.includes('city')) db.exec("ALTER TABLE yachts ADD COLUMN city TEXT NOT NULL DEFAULT ''");
+if (!yachtCols.includes('currency')) db.exec("ALTER TABLE yachts ADD COLUMN currency TEXT NOT NULL DEFAULT 'USD'");
+db.exec("UPDATE yachts SET country_code = '' WHERE city = '' AND region = '' AND country_code = 'US'");
+
+const dealCols = db.prepare('PRAGMA table_info(yacht_deals)').all().map((c) => c.name);
+if (!dealCols.includes('currency')) db.exec("ALTER TABLE yacht_deals ADD COLUMN currency TEXT NOT NULL DEFAULT 'USD'");
+
+const offerCols = db.prepare('PRAGMA table_info(yacht_offers)').all().map((c) => c.name);
+if (!offerCols.includes('currency')) db.exec("ALTER TABLE yacht_offers ADD COLUMN currency TEXT NOT NULL DEFAULT 'USD'");
+db.exec('CREATE INDEX IF NOT EXISTS idx_yachts_market ON yachts(country_code, region, city)');
 
 const orderCols = db.prepare('PRAGMA table_info(orders)').all().map((c) => c.name);
 if (!orderCols.includes('payment_status')) {
   db.exec("ALTER TABLE orders ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'pending'");
+}
+const orderColsWithPaymentStatus = db.prepare('PRAGMA table_info(orders)').all().map((c) => c.name);
+if (!orderColsWithPaymentStatus.includes('payment_address')) {
+  db.exec("ALTER TABLE orders ADD COLUMN payment_address TEXT NOT NULL DEFAULT ''");
 }
 db.exec("UPDATE orders SET payment_status = 'not_required' WHERE payment_method != 'bitcoin' AND payment_status = 'pending'");
 

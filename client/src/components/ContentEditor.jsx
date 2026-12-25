@@ -9,8 +9,8 @@ const SECTION_LABELS = {
   hero: 'Home — hero',
   security: 'Home — security',
   features: 'Home — features',
-  plans: 'Home — plans',
-  testimonials: 'Home — testimonials',
+  plans: 'Home — journeys',
+  testimonials: 'Home — guest notes',
   about: 'About page',
   faq: 'FAQ page',
   contact: 'Contact page'

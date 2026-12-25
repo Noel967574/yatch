@@ -7,13 +7,18 @@ import { allContent, dataDir, db, getContent, setContent } from './db.js';
 import { seedContent } from './content.seed.js';
 import { seedPlans } from './plans.seed.js';
 import { seedProducts } from './products.seed.js';
+import { seedYachts } from './yachts.seed.js';
+import { ProductCatalogStorageError, productCatalogStore } from './product-catalog-store.js';
 import { attachUser, csrfGuard, ensureAdmin } from './auth.js';
 import { submitLimit } from './util.js';
 import authRoutes from './routes/auth.routes.js';
 import accountRoutes from './routes/account.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import storeRoutes from './routes/store.routes.js';
-import { bitcoinPayment } from './payment.config.js';
+import yachtsRoutes from './routes/yachts.routes.js';
+import yachtAdminRoutes from './routes/yacht-admin.routes.js';
+import { yachtDealsRouter, yachtOffersRouter } from './routes/yacht-transactions.routes.js';
+import { backfillBitcoinOrderAddresses, getBitcoinPayment } from './payment.config.js';
 
 const PORT = Number(process.env.PORT) || 5174;
 const app = express();
@@ -26,18 +31,23 @@ app.use(
   })
 );
 app.use('/api/admin/product-images', express.json({ limit: '7mb' }));
+app.use('/api/admin/yacht-images', express.json({ limit: '7mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(attachUser);
 
 const productImagesDir = path.join(dataDir, 'product-images');
 mkdirSync(productImagesDir, { recursive: true });
 const bundledProductImagesDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'product-images');
+const yachtImagesDir = path.join(dataDir, 'yacht-images');
 app.use('/api/product-images', express.static(bundledProductImagesDir));
 app.use('/api/product-images', express.static(productImagesDir));
+app.use('/api/yacht-images', express.static(yachtImagesDir));
 
 seedContent();
 seedPlans();
 seedProducts();
+seedYachts();
+backfillBitcoinOrderAddresses();
 const adminEmail = ensureAdmin();
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -76,7 +86,7 @@ app.get('/api/products', (req, res) => {
   res.json(rows);
 });
 
-app.get('/api/payment-info', (_req, res) => res.json(bitcoinPayment));
+app.get('/api/payment-info', (_req, res) => res.json(getBitcoinPayment()));
 
 app.post('/api/contact', csrfGuard, submitLimit, (req, res) => {
   const name = clean(req.body.name, 200);
@@ -108,7 +118,11 @@ app.post('/api/newsletter', csrfGuard, submitLimit, (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/account', csrfGuard, accountRoutes);
 app.use('/api/orders', csrfGuard, storeRoutes);
+app.use('/api/yachts', yachtsRoutes);
+app.use('/api/yacht-deals', csrfGuard, yachtDealsRouter);
+app.use('/api/yacht-offers', csrfGuard, yachtOffersRouter);
 app.use('/api/admin', csrfGuard, adminRoutes);
+app.use('/api/admin', csrfGuard, yachtAdminRoutes);
 
 const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'client', 'dist');
 if (existsSync(clientDist)) {
@@ -120,10 +134,27 @@ app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 
 app.use((err, _req, res, _next) => {
   console.error(err);
+  if (err instanceof ProductCatalogStorageError) {
+    return res.status(err.statusCode).json({ error: err.message });
+  }
   res.status(500).json({ error: 'Unexpected server error.' });
 });
 
-app.listen(PORT, () => {
-  console.log(`API on http://localhost:${PORT}`);
-  console.log(`Admin login: ${adminEmail} (set ADMIN_EMAIL / ADMIN_PASSWORD before first run)`);
+async function start() {
+  if (productCatalogStore.configured) {
+    await productCatalogStore.initialize(db);
+  } else if (process.env.NODE_ENV === 'production') {
+    console.warn('Persistent product storage is not configured; admin product edits are disabled.');
+  }
+
+  app.listen(PORT, () => {
+    console.log(`API on http://localhost:${PORT}`);
+    console.log(`Admin login: ${adminEmail} (set ADMIN_EMAIL / ADMIN_PASSWORD before first run)`);
+  });
+}
+
+start().catch((error) => {
+  console.error('Failed to initialize product catalog storage.', error);
+  db.close();
+  process.exitCode = 1;
 });

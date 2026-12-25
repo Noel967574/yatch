@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { ContentProvider } from './content-store.jsx';
 import { AuthProvider, RequireAuth } from './auth-store.jsx';
 import Home from './pages/Home.jsx';
@@ -17,23 +17,30 @@ import Settings from './pages/dashboard/Settings.jsx';
 import Nav from './components/Nav.jsx';
 import Footer from './components/Footer.jsx';
 import Shop from './pages/Shop.jsx';
-import Checkout from './pages/Checkout.jsx';
-import { CartProvider } from './cart-store.jsx';
-import CartNotification from './components/CartNotification.jsx';
+import YachtDetail from './pages/YachtDetail.jsx';
+import RentalPayment from './pages/RentalPayment.jsx';
 
 export default function App() {
   return (
     <ContentProvider>
       <AuthProvider>
-        <CartProvider>
         <div className="shell">
-          <CartNotification />
           <Nav />
           <main>
             <Routes>
               <Route path="/" element={<Home />} />
-              <Route path="/shop" element={<Shop />} />
-              <Route path="/checkout" element={<Checkout />} />
+              <Route path="/shop" element={<Navigate to="/yachts" replace />} />
+              <Route path="/yachts" element={<Shop />} />
+              <Route path="/yachts/:slug" element={<YachtDetail />} />
+              <Route
+                path="/yachts/:slug/rental-payment/:dealId"
+                element={
+                  <RequireAuth>
+                    <RentalPayment />
+                  </RequireAuth>
+                }
+              />
+              <Route path="/checkout" element={<Navigate to="/yachts" replace />} />
               <Route path="/about" element={<About />} />
               <Route path="/faq" element={<Faq />} />
               <Route path="/contact" element={<Contact />} />
@@ -69,7 +76,6 @@ export default function App() {
           </main>
           <Footer />
         </div>
-        </CartProvider>
       </AuthProvider>
     </ContentProvider>
   );

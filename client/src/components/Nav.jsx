@@ -1,19 +1,18 @@
 import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useContent } from '../content-store.jsx';
 import { useAuth } from '../auth-store.jsx';
-import { useCart } from '../cart-store.jsx';
 
 export default function Nav() {
   const { content } = useContent();
   const { user, logout } = useAuth();
-  const { count } = useCart();
   const [open, setOpen] = useState(false);
   const { branding } = content;
-  const links = [
-    { href: '/shop', label: 'Shop' },
-    { href: '/about', label: 'Our story' },
-    { href: '/faq', label: 'Help' },
+  const links = content.nav?.links || [
+    { href: '/yachts', label: 'Yachts' },
+    { href: '/yachts', label: 'For sale' },
+    { href: '/about', label: 'About' },
+    { href: '/faq', label: 'FAQ' },
     { href: '/contact', label: 'Contact' }
   ];
 
@@ -21,8 +20,8 @@ export default function Nav() {
     <header className="nav">
       <div className="container nav-inner">
         <Link className="brand" to="/" onClick={() => setOpen(false)}>
-          <span className="brand-mark" aria-hidden="true">✦</span>
-          <span className="brand-name">{branding.siteName || 'Aurelia Gold'}<small>FINE JEWELRY</small></span>
+          <span className="brand-mark" aria-hidden="true">M</span>
+          <span className="brand-name">{branding.siteName || 'Marée Yachts'}<small>CHARTER · PURCHASE</small></span>
         </Link>
 
         <button className="nav-toggle" aria-label="Toggle menu" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -33,15 +32,12 @@ export default function Nav() {
         <div className={`nav-body ${open ? 'is-open' : ''}`}>
           <nav className="nav-links">
             {links.map((l) => (
-              <NavLink key={l.href} to={l.href} end={l.href === '/'} onClick={() => setOpen(false)}>
+              <Link key={`${l.href}-${l.label}`} to={l.href} onClick={() => setOpen(false)}>
                 {l.label}
-              </NavLink>
+              </Link>
             ))}
           </nav>
           <div className="nav-actions">
-            <Link className="nav-bag" to="/checkout" aria-label={`Shopping bag, ${count} items`} onClick={() => setOpen(false)}>
-              Bag <span>{count}</span>
-            </Link>
             {user ? (
               <>
                 <Link className="btn nav-account" to={user.role === 'admin' ? '/admin' : '/dashboard/orders'} onClick={() => setOpen(false)}>

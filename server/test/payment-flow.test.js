@@ -108,6 +108,9 @@ test('customers report Bitcoin payments and only admins can confirm them', { tim
   const productResult = await request(baseUrl, '/api/products');
   const product = productResult.data[0];
   assert.ok(product);
+  const initialPayment = await request(baseUrl, '/api/payment-info');
+  assert.equal(initialPayment.response.status, 200);
+  assert.ok(initialPayment.data.address);
   const customer = await register(baseUrl, 'buyer@example.test');
   const orderResult = await request(baseUrl, '/api/orders', {
     method: 'POST',
@@ -162,6 +165,43 @@ test('customers report Bitcoin payments and only admins can confirm them', { tim
   });
   assert.equal(adminLogin.response.status, 200);
   const adminSession = await request(baseUrl, '/api/auth/session', { cookies: adminCookies });
+  const unauthorizedWalletUpdate = await request(baseUrl, '/api/admin/payment-info', {
+    method: 'PUT',
+    cookies: customer.cookies,
+    csrfToken: customer.csrfToken,
+    body: { address: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT' }
+  });
+  assert.equal(unauthorizedWalletUpdate.response.status, 403);
+
+  const invalidWalletUpdate = await request(baseUrl, '/api/admin/payment-info', {
+    method: 'PUT',
+    cookies: adminCookies,
+    csrfToken: adminSession.data.csrfToken,
+    body: { address: '1BoatSLRHtKNngkdXEeobR76b53LETtpyU' }
+  });
+  assert.equal(invalidWalletUpdate.response.status, 400);
+
+  const updatedAddress = '1BoatSLRHtKNngkdXEeobR76b53LETtpyT';
+  const walletUpdate = await request(baseUrl, '/api/admin/payment-info', {
+    method: 'PUT',
+    cookies: adminCookies,
+    csrfToken: adminSession.data.csrfToken,
+    body: { address: updatedAddress }
+  });
+  assert.equal(walletUpdate.response.status, 200);
+  assert.equal(walletUpdate.data.address, updatedAddress);
+  const publicPaymentInfo = await request(baseUrl, '/api/payment-info');
+  assert.equal(publicPaymentInfo.data.address, updatedAddress);
+  const segwitAddress = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
+  const segwitUpdate = await request(baseUrl, '/api/admin/payment-info', {
+    method: 'PUT',
+    cookies: adminCookies,
+    csrfToken: adminSession.data.csrfToken,
+    body: { address: segwitAddress }
+  });
+  assert.equal(segwitUpdate.response.status, 200);
+  assert.equal(segwitUpdate.data.address, segwitAddress);
+
   const confirmation = await request(baseUrl, `/api/admin/orders/${orderId}/confirm-payment`, {
     method: 'POST',
     cookies: adminCookies,
@@ -173,6 +213,7 @@ test('customers report Bitcoin payments and only admins can confirm them', { tim
   const customerOrders = await request(baseUrl, '/api/orders', { cookies: customer.cookies });
   assert.equal(customerOrders.data[0].payment_status, 'confirmed');
   assert.equal(customerOrders.data[0].status, 'processing');
+  assert.equal(customerOrders.data.find((order) => order.id === orderId).payment_address, initialPayment.data.address);
 
   const secondProduct = productResult.data.find((item) => item.stock > 1);
   assert.ok(secondProduct);
@@ -193,6 +234,7 @@ test('customers report Bitcoin payments and only admins can confirm them', { tim
     }
   });
   assert.equal(secondOrderResult.response.status, 201);
+  assert.equal(secondOrderResult.data.payment.address, segwitAddress);
   const secondOrderId = secondOrderResult.data.orderId;
   const secondReport = await request(baseUrl, `/api/orders/${secondOrderId}/report-payment`, {
     method: 'POST',
@@ -212,4 +254,9 @@ test('customers report Bitcoin payments and only admins can confirm them', { tim
   const ordersAfterCancellation = await request(baseUrl, '/api/orders', { cookies: customer.cookies });
   const cancelledOrder = ordersAfterCancellation.data.find((item) => item.id === secondOrderId);
   assert.equal(cancelledOrder.payment_status, 'cancelled');
+  assert.equal(cancelledOrder.payment_address, segwitAddress);
+
+  const adminOrders = await request(baseUrl, '/api/admin/orders', { cookies: adminCookies });
+  assert.equal(adminOrders.data.find((order) => order.id === orderId).payment_address, initialPayment.data.address);
+  assert.equal(adminOrders.data.find((order) => order.id === secondOrderId).payment_address, segwitAddress);
 });

@@ -6,10 +6,21 @@ import { dataDir, db, getContent, setContent } from '../db.js';
 import { requireAdmin } from '../auth.js';
 import { REFERRAL_BONUS_PCT } from './account.routes.js';
 import { toCents } from '../util.js';
-import { bitcoinPayment } from '../payment.config.js';
+import { isBitcoinAddress, saveBitcoinPaymentAddress } from '../payment.config.js';
+import { productCatalogStore } from '../product-catalog-store.js';
 
 const router = Router();
 router.use(requireAdmin);
+
+const asyncRoute = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+
+function requirePersistentCatalog(res) {
+  if (process.env.NODE_ENV === 'production' && !productCatalogStore.configured) {
+    res.status(503).json({ error: 'Persistent product storage is not configured.' });
+    return false;
+  }
+  return true;
+}
 
 const TX_COLUMNS =
   't.id, t.user_id, t.type, t.amount_cents, t.status, t.method, t.reference, t.note, t.admin_note, t.created_at, t.reviewed_at, u.email, u.name';
@@ -60,7 +71,7 @@ function validateProduct(body) {
   };
 }
 
-router.post('/product-images', (req, res) => {
+router.post('/product-images', asyncRoute(async (req, res) => {
   const dataUrl = String(req.body.dataUrl || '');
   const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl);
   if (!match) return res.status(400).json({ error: 'Choose a PNG, JPEG or WebP product photo.' });
@@ -77,24 +88,34 @@ router.post('/product-images', (req, res) => {
       : image.toString('ascii', 0, 4) === 'RIFF' && image.toString('ascii', 8, 12) === 'WEBP';
   if (!validSignature) return res.status(400).json({ error: 'The selected file does not match its image type.' });
 
+  if (!requirePersistentCatalog(res)) return;
   const extension = mimeType === 'image/jpeg' ? 'jpg' : mimeType.slice('image/'.length);
+  if (productCatalogStore.configured) {
+    const imageUrl = await productCatalogStore.uploadImage(image, mimeType, extension);
+    return res.status(201).json({ imageUrl });
+  }
+
   const filename = `${randomUUID()}.${extension}`;
   const imageDirectory = path.join(dataDir, 'product-images');
   mkdirSync(imageDirectory, { recursive: true });
   writeFileSync(path.join(imageDirectory, filename), image, { flag: 'wx' });
   res.status(201).json({ imageUrl: `/api/product-images/${filename}` });
-});
+}));
 
 router.get('/products', (_req, res) => {
   const rows = db.prepare('SELECT * FROM products ORDER BY id DESC').all();
   res.json(rows.map(shapeProduct));
 });
 
-router.post('/products', (req, res) => {
+router.post('/products', asyncRoute(async (req, res) => {
   const { error, value } = validateProduct(req.body);
   if (error) return res.status(400).json({ error });
+  if (!requirePersistentCatalog(res)) return;
   const baseSlug = value.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70) || 'gold-item';
   const slug = `${baseSlug}-${Date.now().toString(36)}`;
+  if (productCatalogStore.configured) {
+    await productCatalogStore.saveProduct({ ...value, slug });
+  }
   const result = db.prepare(`
     INSERT INTO products
       (name, slug, description, karat, category, weight_grams, price_cents, image_url, stock, featured, active)
@@ -104,13 +125,24 @@ router.post('/products', (req, res) => {
     value.weightGrams, value.priceCents, value.imageUrl, value.stock, value.featured, value.active
   );
   res.status(201).json(shapeProduct(db.prepare('SELECT * FROM products WHERE id = ?').get(result.lastInsertRowid)));
-});
+}));
 
-router.put('/products/:id', (req, res) => {
+router.put('/products/:id', asyncRoute(async (req, res) => {
   const id = Number(req.params.id);
-  if (!db.prepare('SELECT id FROM products WHERE id = ?').get(id)) return res.status(404).json({ error: 'Product not found.' });
+  const existing = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Product not found.' });
   const { error, value } = validateProduct(req.body);
   if (error) return res.status(400).json({ error });
+  if (!requirePersistentCatalog(res)) return;
+  if (productCatalogStore.configured) {
+    await productCatalogStore.saveProduct({
+      ...value,
+      slug: existing.slug,
+      weight_grams: value.weightGrams,
+      price_cents: value.priceCents,
+      image_url: value.imageUrl
+    });
+  }
   db.prepare(`
     UPDATE products SET name=?, description=?, karat=?, category=?, weight_grams=?, price_cents=?,
       image_url=?, stock=?, featured=?, active=? WHERE id=?
@@ -119,14 +151,18 @@ router.put('/products/:id', (req, res) => {
     value.priceCents, value.imageUrl, value.stock, value.featured, value.active, id
   );
   res.json(shapeProduct(db.prepare('SELECT * FROM products WHERE id = ?').get(id)));
-});
+}));
 
-router.delete('/products/:id', (req, res) => {
+router.delete('/products/:id', asyncRoute(async (req, res) => {
   const id = Number(req.params.id);
+  const product = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
+  if (!product) return res.status(404).json({ error: 'Product not found.' });
+  if (!requirePersistentCatalog(res)) return;
+  if (productCatalogStore.configured) await productCatalogStore.deleteProduct(product);
   const result = db.prepare('DELETE FROM products WHERE id = ?').run(id);
   if (!result.changes) return res.status(404).json({ error: 'Product not found.' });
   res.json({ ok: true });
-});
+}));
 
 router.get('/orders', (_req, res) => {
   const orders = db.prepare(`
@@ -138,6 +174,13 @@ router.get('/orders', (_req, res) => {
     ...order,
     items: db.prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY id').all(order.id)
   })));
+});
+
+router.put('/payment-info', (req, res) => {
+  const address = String(req.body?.address ?? '').trim();
+  if (!isBitcoinAddress(address))
+    return res.status(400).json({ error: 'Enter a Bitcoin mainnet address in a supported format.' });
+  res.json(saveBitcoinPaymentAddress(address));
 });
 
 router.post('/orders/:id/confirm-payment', (req, res) => {
@@ -177,7 +220,7 @@ router.patch('/orders/:id', (req, res) => {
   if (status === 'cancelled' && order.payment_method === 'bitcoin' && order.payment_status === 'confirmed')
     return res.status(409).json({ error: 'This Bitcoin order is paid. Arrange a refund before cancelling it.' });
   if (status === 'processing' && order.payment_method === 'bitcoin' && order.payment_status !== 'confirmed')
-    return res.status(409).json({ error: `Confirm the Bitcoin payment to ${bitcoinPayment.address} before processing this order.` });
+    return res.status(409).json({ error: `Confirm the Bitcoin payment to ${order.payment_address} before processing this order.` });
 
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -278,7 +321,9 @@ router.get('/users', (req, res) => {
         (SELECT COALESCE(SUM(amount_cents),0) FROM transactions WHERE user_id = u.id AND status = 'approved'
           AND (type = 'deposit' OR (type = 'adjustment' AND category = 'deposit'))) AS deposited,
         (SELECT COUNT(*) FROM investments WHERE user_id = u.id AND status = 'active') AS active_plans,
-        (SELECT COUNT(*) FROM orders WHERE user_id = u.id) AS order_count
+        (SELECT COUNT(*) FROM orders WHERE user_id = u.id) AS order_count,
+        (SELECT COUNT(*) FROM yacht_deals WHERE user_id = u.id) AS yacht_deal_count,
+        (SELECT COUNT(*) FROM yacht_offers WHERE user_id = u.id) AS yacht_offer_count
        FROM users u WHERE u.role = 'user' ORDER BY u.id DESC LIMIT 300`
     )
     .all();

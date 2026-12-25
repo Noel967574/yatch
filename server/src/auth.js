@@ -21,10 +21,11 @@ export const SESSION_COOKIE = 'sid';
 export const CSRF_COOKIE = 'csrf';
 
 export function passwordPolicy(password) {
-  if (typeof password !== 'string' || password.length < 8) return 'Password must be at least 8 characters.';
-  if (password.length > 200) return 'Password is too long.';
+  if (typeof password !== 'string' || password.length < 8)
+    return 'Choose a password with at least 8 characters, including one letter and one number.';
+  if (password.length > 200) return 'Choose a password shorter than 200 characters.';
   if (!/[a-z]/i.test(password) || !/[0-9]/.test(password))
-    return 'Password must include at least one letter and one number.';
+    return 'Choose a password that includes at least one letter and one number.';
   return null;
 }
 

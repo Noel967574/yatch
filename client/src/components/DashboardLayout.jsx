@@ -15,7 +15,7 @@ export default function DashboardLayout() {
       <Seo title="Account" noindex />
       <div className="dash">
         <aside className="dash-side">
-          <div className="account-side-brand"><span className="brand-mark">✦</span><strong>My account</strong></div>
+          <div className="account-side-brand"><span className="brand-mark">M</span><strong>My account</strong></div>
           <p className="dash-hello">Welcome, {user.name || user.email}</p>
           <nav className="dash-nav">
             {links.map((l) => (
@@ -29,7 +29,7 @@ export default function DashboardLayout() {
               </NavLink>
             )}
           </nav>
-          <NavLink className="account-shop-link" to="/shop">← Continue shopping</NavLink>
+          <NavLink className="account-shop-link" to="/yachts">← Explore yachts</NavLink>
           <button className="btn outline account-signout" onClick={logout}>Sign out</button>
         </aside>
         <div className="dash-main">

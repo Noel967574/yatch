@@ -54,7 +54,7 @@ router.post('/register', authLimit, (req, res) => {
 
 router.post('/login', authLimit, (req, res) => {
   const user = verifyUser(String(req.body.email || '').trim(), String(req.body.password || ''));
-  if (!user) return res.status(401).json({ error: 'Email or password is incorrect.' });
+  if (!user) return res.status(401).json({ error: 'We couldn’t sign you in. Check your email and password, then try again.' });
   establish(res, user, Boolean(req.body.remember));
   res.json({ user: publicUser(user) });
 });

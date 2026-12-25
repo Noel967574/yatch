@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth-store.jsx';
 import { Section } from '../components/Section.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
 import Seo from '../components/Seo.jsx';
 
 export default function Register() {
@@ -44,8 +45,7 @@ export default function Register() {
         </label>
         <label>
           Password
-          <input
-            type="password"
+          <PasswordInput
             value={form.password}
             onChange={set('password')}
             autoComplete="new-password"
@@ -53,6 +53,7 @@ export default function Register() {
             required
           />
         </label>
+        <p className="form-hint">Use at least 8 characters, including one letter and one number.</p>
         <label>
           Referral code
           <input value={form.referral} onChange={set('referral')} placeholder="Optional" />
@@ -60,7 +61,7 @@ export default function Register() {
         <button className="btn solid lg" type="submit" disabled={busy}>
           {busy ? 'Creating…' : 'Create account'}
         </button>
-        {error && <p className="form-note error">{error}</p>}
+        {error && <p className="form-note error" role="alert">{error}</p>}
       </form>
       <div className="auth-links">
         <Link to="/login">Already have an account?</Link>

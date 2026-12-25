@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth-store.jsx';
+import PasswordInput from '../../components/PasswordInput.jsx';
 
 export default function Settings() {
   const { user, setUser } = useAuth();
@@ -59,15 +60,16 @@ export default function Settings() {
           <h3>Password</h3>
           <label className="field">
             Current password
-            <input type="password" value={pass.currentPassword} onChange={setP('currentPassword')} required />
+            <PasswordInput value={pass.currentPassword} onChange={setP('currentPassword')} required />
           </label>
           <label className="field">
             New password
-            <input type="password" value={pass.password} onChange={setP('password')} minLength="8" required />
+            <PasswordInput value={pass.password} onChange={setP('password')} minLength="8" required />
           </label>
+          <p className="form-hint">Use at least 8 characters, including one letter and one number.</p>
           <label className="field">
             Confirm new password
-            <input type="password" value={pass.confirm} onChange={setP('confirm')} minLength="8" required />
+            <PasswordInput value={pass.confirm} onChange={setP('confirm')} minLength="8" required />
           </label>
           <button className="btn outline" type="submit">
             Change password

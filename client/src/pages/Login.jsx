@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth-store.jsx';
 import { Section } from '../components/Section.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
 import Seo from '../components/Seo.jsx';
 
 export default function Login() {
@@ -40,7 +41,7 @@ export default function Login() {
         </label>
         <label>
           Password
-          <input type="password" value={form.password} onChange={set('password')} autoComplete="current-password" required />
+          <PasswordInput value={form.password} onChange={set('password')} autoComplete="current-password" required />
         </label>
         <label className="check">
           <input type="checkbox" checked={form.remember} onChange={set('remember')} />
@@ -49,7 +50,7 @@ export default function Login() {
         <button className="btn solid lg" type="submit" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
-        {error && <p className="form-note error">{error}</p>}
+        {error && <p className="form-note error" role="alert">{error}</p>}
       </form>
       <div className="auth-links">
         <Link to="/register">Create an account</Link>

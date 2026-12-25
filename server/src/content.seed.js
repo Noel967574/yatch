@@ -2,99 +2,102 @@ import { getContent, setContent } from './db.js';
 
 const seed = {
   branding: {
-    siteName: 'Aurelia Gold',
-    tagline: 'Fine gold, made for your everyday.',
-    supportEmail: 'hello@aureliagold.com',
-    supportPhone: '+1 (800) 555-0148',
-    address: 'New York, NY',
-    primaryColor: '#b18a4a',
-    footerNote: '© Aurelia Gold. Thoughtfully made, forever yours.'
+    siteName: 'Marée Yachts',
+    tagline: 'Find your time at sea.',
+    supportEmail: 'hello@mareeyachts.com',
+    supportPhone: '+1 (800) 555-0198',
+    address: 'Worldwide · Private yacht advisory',
+    primaryColor: '#977b50',
+    footerNote: '© Marée Yachts. Considered service, unforgettable sea.'
   },
   nav: {
     links: [
-      { label: 'Shop', href: '/shop' },
-      { label: 'Our story', href: '/about' },
-      { label: 'Help', href: '/faq' },
+      { label: 'Yachts', href: '/yachts' },
+      { label: 'For sale', href: '/yachts' },
+      { label: 'About', href: '/about' },
       { label: 'Contact', href: '/contact' }
     ],
     ctaPrimary: 'Sign in',
     ctaSecondary: 'Create account'
   },
   hero: {
-    eyebrow: 'Solid gold. Thoughtfully made.',
-    heading: 'A little gold. A lot of meaning.',
-    subheading: 'Jewelry to mark your moments, made in the gold you love and designed to last a lifetime.',
-    primaryCta: 'Explore the collection',
+    eyebrow: 'Your next chapter starts at sea',
+    heading: 'Find your time at sea.',
+    subheading: 'Exceptional yachts for charter and for sale across the United States and United Kingdom, thoughtfully matched to the way you want to explore.',
+    primaryCta: 'Explore yachts',
     secondaryCta: 'Our story',
-    statLabels: ['Solid gold', 'Complimentary shipping', 'Easy returns'],
-    statValues: ['14k–22k', 'Over $150', '30 days']
+    statLabels: ['For your next escape', 'Carefully considered', 'Here when you need us'],
+    statValues: ['Charter', 'Yachts for sale', 'Personal service']
   },
   security: {
-    heading: 'Made to feel like you.',
-    intro: 'Beautifully considered pieces, designed to become part of your everyday.',
+    heading: 'Considered service. Unforgettable sea.',
+    intro: 'The best days on the water feel effortless. Our team helps you find the right yacht in the United States or United Kingdom and plan what comes next.',
     items: [
-      { title: 'Gold that lasts', body: 'Every piece is crafted in solid gold, never plated or filled.' },
-      { title: 'Made with intention', body: 'Small details and thoughtful finishing make each piece special.' }
+      { title: 'A considered collection', body: 'Yachts chosen for their quality, character, and care.' },
+      { title: 'Guidance at every step', body: 'From your first question to the final handover, we help make the details clear.' }
     ]
   },
   features: {
-    heading: 'Your gold, your way.',
-    intro: 'Explore classic purities and find the warmth that feels right for you.',
+    heading: 'Find the yacht that feels like yours.',
+    intro: 'Choose your country, city, pace, destination, and the way you want to be out on the water.',
     items: [
-      { title: '14k gold', body: 'A durable everyday favorite with a lovely golden glow.' },
-      { title: '18k gold', body: 'A richer color and a little extra luxury in every detail.' },
-      { title: '22k gold', body: 'An unmistakably warm, traditional gold tone.' }
+      { title: 'Charter', body: 'An easy way to make the most of a day, a weekend, or a longer escape.' },
+      { title: 'Purchase', body: 'A considered selection of yachts available to make your own.' },
+      { title: 'Personal service', body: 'A real person to help with the questions and details that matter.' }
     ]
   },
   plans: {
-    heading: 'A little something for every day.',
-    intro: 'From timeless essentials to pieces made for celebrating.',
+    heading: 'A little more ocean, a lot more life.',
+    intro: 'Explore yachts selected for memorable days and longer journeys.',
     cards: [
-      { name: 'Everyday', price: '14k', period: 'solid gold', blurb: 'Made for everyday wear.', perks: ['Durable gold', 'Thoughtful details'], featured: false },
-      { name: 'Signature', price: '18k', period: 'solid gold', blurb: 'A little extra golden glow.', perks: ['Rich gold color', 'Forever kind of quality'], featured: true },
-      { name: 'Heirloom', price: '22k', period: 'solid gold', blurb: 'Traditional warmth, made modern.', perks: ['Rich, warm tone', 'A piece to treasure'], featured: false }
+      { name: 'Day charter', price: 'At sea', period: 'your way', blurb: 'Find a yacht for the time you have.', perks: ['Flexible dates', 'Crew options'], featured: false },
+      { name: 'Weekly escape', price: 'Beyond', period: 'the horizon', blurb: 'Make room for a longer journey.', perks: ['Thoughtful planning', 'Personal guidance'], featured: true },
+      { name: 'Yacht ownership', price: 'Make it', period: 'your own', blurb: 'Find a yacht that feels right for you.', perks: ['Offers welcome', 'Guided handover'], featured: false }
     ]
   },
   testimonials: {
     heading: 'Little moments, lasting memories.',
     items: [
-      { quote: 'It is the first piece I reach for every morning. Beautiful quality and so easy to wear.', name: 'Olivia R.', role: 'Aurelia customer' },
-      { quote: 'The perfect gift to mark a milestone. The details and packaging made it feel so special.', name: 'Maya L.', role: 'Aurelia customer' },
-      { quote: 'I love knowing it is solid gold. It feels personal, timeless, and truly worth keeping.', name: 'Jordan P.', role: 'Aurelia customer' }
+      { quote: 'A wonderful day on the water, with every detail taken care of.', name: 'Olivia R.', role: 'Charter guest' },
+      { quote: 'Clear advice and a thoughtful process from our first call to handover.', name: 'Maya L.', role: 'Yacht owner' },
+      { quote: 'The right yacht, the right crew, and a week we will remember for years.', name: 'Jordan P.', role: 'Charter guest' }
     ]
   },
   faq: {
     heading: 'Questions, answered.',
     items: [
-      { q: 'Is your jewelry solid gold?', a: 'Yes. Every Aurelia piece is crafted from solid gold in the karat shown on its product page. We do not sell gold-plated or gold-filled jewelry.' },
-      { q: 'What is the difference between 14k, 18k and 22k?', a: '14k gold is especially durable for everyday wear. 18k has a richer gold color, while 22k offers a deeper, traditional warmth.' },
-      { q: 'How much is shipping?', a: 'Complimentary shipping is included on orders over $150. Shipping is $12 for orders below that amount.' },
-      { q: 'Can I return an item?', a: 'Unworn pieces may be returned within 30 days of delivery. Contact our team and we will help you get started.' },
-      { q: 'How can I care for my jewelry?', a: 'Store each piece separately in a dry place and gently clean it with a soft jewelry cloth.' }
+      { q: 'How does a yacht rental request work?', a: 'Choose your dates, guest count, and any available crew options. We check confirmed bookings and show the rental estimate and configured deposit before you submit a request. Your dates are confirmed only after payment is manually verified.' },
+      { q: 'When is a rental confirmed?', a: 'A rental is confirmed after an administrator manually verifies the required Bitcoin payment. A payment report alone does not confirm a booking.' },
+      { q: 'What are the cancellation terms?', a: 'The cancellation terms shown with the booking are the terms to review with your booking specialist before payment. Any refund is arranged manually; this site does not process automatic refunds.' },
+      { q: 'Can I make an offer on a yacht?', a: 'Yes. An offer is a request for discussion, not a completed sale or reservation. Our team will follow up about next steps.' },
+      { q: 'How does Bitcoin payment work?', a: 'The site shows the configured Bitcoin mainnet address and payment amount. After you report payment, staff manually verify receipt. Confirm the receiving address with our team before sending; Bitcoin transfers are irreversible.' }
     ]
   },
   about: {
-    heading: 'Gold with a little more meaning.',
+    heading: 'A little more ocean, a lot more life.',
     paragraphs: [
-      'Aurelia Gold is for the everyday moments worth keeping. We believe fine jewelry should feel personal, comfortable, and made to be part of your story.',
-      'Our collection is crafted in solid 14k, 18k, and 22k gold. Each piece is selected with care, finished with intention, and designed to be worn and loved for years.'
+      'Marée Yachts brings together an exceptional collection of yachts for charter and for sale across the United States and United Kingdom. We believe finding the right yacht should feel personal, clear, and considered.',
+      'Search by country, state or region, and city. Prices are listed in USD for the United States and GBP for the United Kingdom.'
     ],
     values: [
-      { title: 'Considered quality', body: 'Solid gold, thoughtful craftsmanship, and details worth noticing.' },
-      { title: 'Made to be kept', body: 'Timeless pieces to celebrate your milestones and your everyday.' }
+      { title: 'Considered quality', body: 'Yachts selected for their condition, character, and care.' },
+      { title: 'A personal approach', body: 'Helpful guidance for charter guests, buyers, and owners.' }
     ]
   },
   contact: {
-    heading: 'We’re here to help.',
-    intro: 'Questions about a piece, your order, or finding the right karat? Our team would love to help.',
+    heading: 'Your time at sea starts here.',
+    intro: 'Questions about a yacht, a charter, or the buying process? Our team would love to help.',
     successMessage: 'Thank you for reaching out. Our team will be in touch soon.'
   }
 };
 
 export function seedContent(force = false) {
   const existingBrand = getContent('branding');
-  const migratePlaceholder = existingBrand?.siteName === 'Your Company';
+  const migratePlaceholder = existingBrand?.siteName === 'Your Company' || existingBrand?.siteName === 'Aurelia Gold';
+  const existingNav = getContent('nav');
+  const migrateNav = Array.isArray(existingNav?.links) && existingNav.links.some((link) => /type=(rental|sale)/.test(String(link.href)));
+  const migrateBrand = existingBrand?.address === 'United States · United Kingdom';
   for (const [key, body] of Object.entries(seed)) {
-    if (force || migratePlaceholder || !getContent(key)) setContent(key, body);
+    if (force || migratePlaceholder || migrateNav && key === 'nav' || migrateBrand && key === 'branding' || !getContent(key)) setContent(key, body);
   }
 }

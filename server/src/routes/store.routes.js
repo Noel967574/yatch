@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { db } from '../db.js';
 import { requireUser } from '../auth.js';
 import { submitLimit } from '../util.js';
-import { bitcoinPayment } from '../payment.config.js';
+import { getBitcoinPayment } from '../payment.config.js';
 
 const router = Router();
 router.use(requireUser);
@@ -72,15 +72,16 @@ router.post('/', submitLimit, (req, res) => {
   const subtotalCents = products.reduce((sum, p) => sum + p.price_cents * p.quantity, 0);
   const shippingCents = subtotalCents >= 15000 ? 0 : 1200;
   const totalCents = subtotalCents + shippingCents;
+  const payment = getBitcoinPayment();
 
   db.exec('BEGIN IMMEDIATE');
   try {
     const order = db.prepare(`
       INSERT INTO orders
-        (user_id, status, payment_status, payment_method, subtotal_cents, shipping_cents, total_cents, customer_name, email, phone, address, city, postal_code, country)
-      VALUES (?, 'awaiting_payment', 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (user_id, status, payment_status, payment_method, payment_address, subtotal_cents, shipping_cents, total_cents, customer_name, email, phone, address, city, postal_code, country)
+      VALUES (?, 'awaiting_payment', 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
-      req.user.id, 'bitcoin', subtotalCents, shippingCents, totalCents,
+      req.user.id, 'bitcoin', payment.address, subtotalCents, shippingCents, totalCents,
       details.customerName, details.email, details.phone, details.address,
       details.city, details.postalCode, details.country
     );
@@ -101,7 +102,7 @@ router.post('/', submitLimit, (req, res) => {
     res.status(201).json({
       orderId: order.lastInsertRowid,
       totalCents,
-      payment: bitcoinPayment
+      payment
     });
   } catch (error) {
     db.exec('ROLLBACK');

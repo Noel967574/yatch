@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { Section } from '../components/Section.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
 import Seo from '../components/Seo.jsx';
 
 export default function ResetPassword() {
@@ -39,16 +40,17 @@ export default function ResetPassword() {
         <form className="form" onSubmit={submit}>
           <label>
             New password
-            <input type="password" value={form.password} onChange={set('password')} minLength="8" required />
+            <PasswordInput value={form.password} onChange={set('password')} minLength="8" required />
           </label>
+          <p className="form-hint">Use at least 8 characters, including one letter and one number.</p>
           <label>
             Confirm password
-            <input type="password" value={form.confirm} onChange={set('confirm')} minLength="8" required />
+            <PasswordInput value={form.confirm} onChange={set('confirm')} minLength="8" required />
           </label>
           <button className="btn solid lg" type="submit">
             Update password
           </button>
-          {error && <p className="form-note error">{error}</p>}
+          {error && <p className="form-note error" role="alert">{error}</p>}
         </form>
       )}
     </Section>

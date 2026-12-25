@@ -1,71 +1,76 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
-import ProductCard from '../components/ProductCard.jsx';
+import { useContent } from '../content-store.jsx';
+import YachtCard from '../components/YachtCard.jsx';
 import Seo from '../components/Seo.jsx';
 
 export default function Home() {
-  const [products, setProducts] = useState([]);
+  const { content } = useContent();
+  const { hero, security } = content;
+  const [yachts, setYachts] = useState([]);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.products().then(setProducts).catch((e) => setError(e.message));
+    api.yachts({ featured: true })
+      .then(setYachts)
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
   }, []);
-
-  const featured = products.filter((p) => p.featured);
 
   return (
     <>
-      <Seo title="Fine gold, for every day" description="Discover beautifully made solid gold jewelry in 14k, 18k and 22k. Find your forever piece at Aurelia Gold." />
-      <section className="gold-hero">
-        <div className="gold-hero-copy">
-          <p className="eyebrow">Solid gold. Thoughtfully made.</p>
-          <h1>A little gold.<br /><em>A lot of meaning.</em></h1>
-          <p>Jewelry to mark your moments, made in the gold you love and designed to last a lifetime.</p>
+      <Seo title="Find your time at sea" description={hero.subheading} />
+      <section className="yacht-hero yacht-hero--immersive">
+        <div className="yacht-hero-copy">
+          <p className="eyebrow">{hero.eyebrow}</p>
+          <h1>{hero.heading}</h1>
+          <p className="yacht-hero-lead">{hero.subheading}</p>
           <div className="hero-cta">
-            <Link className="btn gold-btn" to="/shop">Explore the collection <span aria-hidden="true">→</span></Link>
-            <Link className="hero-text-link" to="/about">Our story</Link>
+            <Link className="btn gold-btn" to="/yachts">{hero.primaryCta} <span aria-hidden="true">→</span></Link>
+            <Link className="hero-text-link" to="/about">{hero.secondaryCta}</Link>
           </div>
-          <div className="hero-assurance"><span>14k, 18k & 22k solid gold</span><span>Free shipping over $150</span></div>
+          <div className="yacht-hero-assurance">
+            <span>Curated yachts</span><span>Clear next steps</span><span>Personal guidance</span>
+          </div>
         </div>
-        <div className="gold-hero-art" role="img" aria-label="Gold jewelry styled on a warm neutral background">
-          <div className="gold-orbit orbit-one" /><div className="gold-orbit orbit-two" />
-          <div className="gold-sculpture"><span>Au</span></div>
-          <div className="art-caption"><span>THE EVERYDAY EDIT</span><strong>Made for your story</strong></div>
-          <div className="art-sparkle sparkle-one">✦</div><div className="art-sparkle sparkle-two">✧</div>
+        <div className="yacht-hero-image" role="img" aria-label="Luxury yacht cruising across open water">
+          <span className="yacht-hero-caption">THE MEDITERRANEAN, YOUR WAY</span>
         </div>
       </section>
 
-      <section className="trust-strip">
-        <div><strong>01</strong><span>Solid gold, never plated</span></div>
-        <div><strong>02</strong><span>Made for everyday wear</span></div>
-        <div><strong>03</strong><span>Thoughtful, lasting quality</span></div>
+      <section className="yacht-trust-strip" aria-label="Marée yacht services">
+        <div><strong>01</strong><span>Charter for a day or longer</span></div>
+        <div><strong>02</strong><span>Explore yachts for sale</span></div>
+        <div><strong>03</strong><span>Guidance at every step</span></div>
       </section>
 
-      <section className="container featured-section">
+      <section className="container yacht-featured-section">
         <div className="section-title-row">
-          <div><p className="eyebrow">The pieces you love</p><h2>Our most-loved gold</h2></div>
-          <Link className="text-link" to="/shop">Shop all jewelry <span aria-hidden="true">→</span></Link>
+          <div><p className="eyebrow">The collection</p><h2>Yachts with a story to tell</h2></div>
+          <Link className="btn explore-all-yachts" to="/yachts">Explore all yachts <span aria-hidden="true">→</span></Link>
         </div>
-        {error ? <p className="form-note error">{error}</p> : featured.length > 0 ? (
-          <div className="product-grid">
-            {featured.map((product) => <ProductCard key={product.id} product={product} />)}
-          </div>
-        ) : <p className="muted">Our collection is being prepared. Please check back soon.</p>}
+        {error && <p className="form-note error" role="alert">{error}</p>}
+        {loading ? <p className="muted">Finding your next time at sea…</p> : yachts.length ? (
+          <div className="yacht-grid">{yachts.slice(0, 3).map((yacht) => <YachtCard key={yacht.id} yacht={yacht} />)}</div>
+        ) : !error ? <p className="muted">Our yacht collection is being prepared. Please check back soon.</p> : null}
       </section>
 
-      <section className="care-section">
-        <div className="care-inner">
-          <p className="eyebrow">A better kind of forever</p>
-          <h2>Choose gold that<br /><em>goes with you.</em></h2>
-          <p>From rich 14k to luminous 18k and timeless 22k, each piece is crafted from solid gold and made to be part of your everyday.</p>
-          <Link className="btn dark-outline" to="/shop">Find your gold</Link>
+      <section className="yacht-experience">
+        <div className="yacht-experience-photo" role="img" aria-label="Sailing yacht at sea in the afternoon light" />
+        <div className="yacht-experience-copy">
+          <p className="eyebrow">More than a yacht</p>
+          <h2>{security.heading}</h2>
+          <p>{security.intro}</p>
+          <ul>{security.items.map((item) => <li key={item.title}><strong>{item.title}</strong><span>{item.body}</span></li>)}</ul>
+          <Link className="hero-text-link" to="/about">Get to know Marée <span aria-hidden="true">→</span></Link>
         </div>
-        <div className="karat-notes">
-          {[['14k', 'Durable, everyday brilliance'], ['18k', 'A little more golden glow'], ['22k', 'Rich, traditional warmth']].map(([karat, desc]) => (
-            <Link to="/shop" className="karat-note" key={karat}><strong>{karat}</strong><span>{desc}</span><b aria-hidden="true">↗</b></Link>
-          ))}
-        </div>
+      </section>
+
+      <section className="yacht-contact-strip">
+        <div><p className="eyebrow">Your time at sea</p><h2>Have a particular<br /><em>yacht in mind?</em></h2></div>
+        <div><p>Tell us what you’re looking for. Our team will help you find the right fit.</p><Link className="btn gold-btn" to="/contact">Talk to our team <span aria-hidden="true">→</span></Link></div>
       </section>
     </>
   );

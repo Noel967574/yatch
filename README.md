@@ -1,6 +1,6 @@
-# Aurelia Gold
+# Marée Yacht Marketplace
 
-A full-stack storefront for solid-gold jewelry in 9k, 10k, 14k, 18k, 22k and 24k. Customers can browse by collection and gold purity, build a cart, place an order, and track fulfillment. Store staff can manage products, stock, customer orders, and storefront content.
+A full-stack yacht sales and rental marketplace built with React/Vite, Express, and SQLite. Visitors browse worldwide yacht listings, request rentals, make purchase offers, and track transactions from their account. Administrators manage listings, customers, offers, bookings, storefront content, and manually verified Bitcoin payments.
 
 ## Run locally
 
@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-The storefront runs on port **5180** and the API on **5174**. The Vite development server proxies `/api` requests to the API.
+The storefront runs on port **5180** and the API on **5174**. Vite proxies `/api` requests to the API.
 
 Production:
 
@@ -18,46 +18,58 @@ npm run build
 npm run start
 ```
 
-## Deploy to Render
+Run the backend tests with `npm test --workspace server`.
 
-The included `render.yaml` configures one Node web service on Render's free plan. Create a Blueprint from this repository and branch `main`, and provide `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` when prompted. Render generates `APP_SECRET`. Free services spin down when idle and do not have persistent disks, so the SQLite database and photos uploaded through the admin panel may be lost after a restart or redeploy. Source-controlled product photos remain available.
+## Customer website
 
-## Store management
+- `/` — yacht-focused homepage
+- `/yachts` — worldwide yacht collection
+- `/yachts/:slug` — yacht specifications, gallery, purchase options, offers, and rental booking
+- `/about`, `/faq`, `/contact` — public information pages and contact form
+- `/dashboard` — customer activity overview
+- `/dashboard/orders` — purchase and rental status, payment progress, and next steps
+- `/dashboard/settings` — account settings
 
-Open `/admin` and sign in with the configured admin account. The Store studio provides:
+Rental pricing and availability are recalculated by the server. Rental dates use an end-exclusive range; only confirmed bookings block overlapping dates. A customer payment report does not confirm receipt. Purchase offers are separate from reservations and do not complete a sale.
 
-- **Orders:** customer and delivery details, line items, Bitcoin payment status, and fulfillment status. Staff manually verify incoming Bitcoin before confirming payment and processing an order. Cancelling an order returns its items to inventory.
-- **Products:** add, edit, or delete jewelry, including purity, category, weight, price, descriptions, photos, stock, homepage feature status, and storefront visibility. Admins can upload PNG, JPEG, or WebP product photos up to 4 MB, or remove a photo. Hidden drafts may be saved before price or weight is known.
-- **Customers:** registered customer accounts.
-- **Storefront:** edit branding and public page content.
-- **Messages:** review contact and newsletter submissions.
+The included yacht listings are sample content. Verify specifications, availability, pricing, images, and image usage rights before publishing real listings. New rental listings use the shared $7,000–$20,000 premium charter range only until each yacht's confirmed daily rate is entered in the admin console.
 
-Seed jewelry and gold-bar products are added automatically to a new database. Their images are bundled in `client/public/products` and `server/public/product-images`. Gold-bar listings without confirmed prices or weights stay hidden as drafts. New orders reserve inventory at checkout; prices and stock are validated by the server.
+## Admin and transactions
 
-Default admin: `admin@example.com` / `changeme`. Set `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` before the first run in any shared or production environment.
+Sign in at `/admin` using the account configured with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The protected console has sections for **Orders/Bookings, Yachts, Customers, Storefront, and Messages**. Admins can create and edit yacht listings, publish or hide them, review offers, manage transaction milestones, and configure deposits and cancellation terms.
 
-Render generates `APP_SECRET` for production. For local use, without this variable a random secret is generated and saved in `server/data/.session-secret`.
+Purchase and rental transactions start as awaiting payment. The default deposit settings are 10% for purchases and 30% for rentals; admins can configure either to a percentage from 1–100%. The remaining balance is arranged separately with the yacht specialist. Rental booking records retain their dates and a snapshot of the cancellation policy and Bitcoin payment address.
 
-## Customer experience
+Payment status is distinct from deal status. Customers can report that they sent Bitcoin, but an administrator must verify receipt and confirm payment manually. Rental dates become confirmed only after admin payment confirmation. Purchase transactions proceed through reservation, survey, documentation, and handover; an accepted offer alone does not reserve or sell a yacht. Do not treat the application as an escrow or Bitcoin wallet.
 
-- `/` — storefront homepage and featured pieces
-- `/shop` — product collection with category and gold-purity filters
-- `/checkout` — account checkout with Bitcoin payment instructions
-- `/dashboard/orders` — order status and item history
-- `/dashboard/settings` — customer profile and password settings
-
-Complimentary shipping applies to orders of $150 or more; otherwise shipping is $12. Bitcoin on the Bitcoin network is the sole checkout method. Customers see the USD total and configured wallet address, then send the BTC equivalent using their wallet's current rate. Payments are not automatically detected or converted: staff must verify incoming Bitcoin themselves and confirm payment in the Store studio before fulfillment. Customers are not asked to provide a transaction hash.
+The existing Bitcoin payment configuration remains the single source of truth. Admins can update its receiving address in the console; new transactions snapshot the address while existing transaction instructions remain unchanged. **Before enabling live payments, verify that the configured address is the intended receiving wallet.** The app does not detect payments or automatically process refunds. It never requests private keys or seed phrases.
 
 ## API overview
 
-- `GET /api/products` — live, in-stock storefront catalog
-- `GET /api/payment-info` — Bitcoin network and receiving address
-- `GET|POST /api/orders` — current customer's orders and checkout
-- `GET|POST /api/admin/products` and `PUT /api/admin/products/:id` — product inventory
-- `GET /api/admin/orders`, `POST /api/admin/orders/:id/confirm-payment`, and `PATCH /api/admin/orders/:id` — payment confirmation and order fulfillment
-- `GET /api/admin/users` — customer accounts
-- `PUT /api/admin/content/:key` — storefront copy and branding
+- `GET /api/yachts` and `GET /api/yachts/:slug` — public listings, details, and filters
+- `GET /api/yachts/:slug/availability` and `GET /api/yachts/policies` — rental availability and public payment/cancellation policies
+- `POST /api/yacht-deals` — authenticated purchase or rental request with server-side price calculation
+- `GET /api/yacht-deals` and `POST /api/yacht-deals/:id/report-payment` — customer transaction history and payment report
+- `POST /api/yacht-offers` and `GET /api/yacht-offers` — customer offers and offer history
+- `/api/admin/yachts`, `/api/admin/yacht-deals`, and `/api/admin/yacht-offers` — protected listing, transaction, and offer management
+- `GET|PUT /api/admin/payment-info` — existing Bitcoin receiving-address configuration
+- `GET|PUT /api/admin/yacht-settings` — deposit and rental cancellation policy
 
-Order prices are calculated from current server-side product records. Checkout checks inventory and writes the order and stock changes in one SQLite transaction. Bitcoin orders remain `awaiting_payment` until an administrator manually confirms payment; only then can fulfillment proceed. Signed cookie sessions and CSRF checks protect account and admin actions.
+Signed cookie sessions and CSRF checks protect state-changing requests; admin endpoints require the existing administrator role. Admin-uploaded yacht photos use the configured persistent catalog/image storage when available, or local `server/data/yacht-images` in development.
 
-The SQLite database is at `server/data/site.db`; back it up by copying the file when the server is stopped.
+## Deploy to Render
+
+The included `render.yaml` configures one Node web service. Set `ADMIN_EMAIL`, a strong `ADMIN_PASSWORD`, and an `APP_SECRET` of at least 32 characters before production deployment. SQLite data outside the persistent catalog can be lost when an ephemeral service restarts or redeploys, so use persistent hosting/storage and backups before handling real customer accounts or bookings.
+
+### Persisting listing edits and images with Supabase
+
+1. Create a Supabase project and run `server/supabase.sql` in its SQL Editor.
+2. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in the server environment. Keep the service-role key secret and out of browser code/source control.
+3. Keep `SUPABASE_PRODUCT_IMAGE_BUCKET` set to `product-images`.
+4. Redeploy after setting the environment values.
+
+The shared catalog storage keeps product/yacht catalog changes and uploaded images across service restarts. Customer accounts, bookings, offers, messages, and other SQLite data still need persistent database storage and backups.
+
+## Database
+
+SQLite is stored at `server/data/site.db` by default. Back it up while the server is stopped. Production uploads require configured persistent image storage; the server rejects uploads rather than silently saving files to ephemeral storage.

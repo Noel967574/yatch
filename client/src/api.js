@@ -4,18 +4,26 @@ export const setCsrf = (t) => {
 };
 
 async function request(path, { method = 'GET', body } = {}) {
-  const res = await fetch(path, {
-    method,
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(method !== 'GET' && csrfToken ? { 'x-csrf-token': csrfToken } : {})
-    },
-    body: body ? JSON.stringify(body) : undefined
-  });
+  let res;
+  try {
+    res = await fetch(path, {
+      method,
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(method !== 'GET' && csrfToken ? { 'x-csrf-token': csrfToken } : {})
+      },
+      body: body ? JSON.stringify(body) : undefined
+    });
+  } catch {
+    throw new Error('We couldn’t connect to the service. Check your connection and try again.');
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data.error || `Request failed (${res.status})`);
+    const message = res.status >= 500
+      ? 'We couldn’t complete your request. Please try again shortly.'
+      : data.error || 'Your request could not be completed.';
+    const err = new Error(message);
     err.status = res.status;
     throw err;
   }
@@ -28,6 +36,22 @@ export const api = {
   contact: (payload) => request('/api/contact', { method: 'POST', body: payload }),
   newsletter: (payload) => request('/api/newsletter', { method: 'POST', body: payload }),
   products: () => request('/api/products'),
+  yachts: (filters = {}) => {
+    const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== '' && value !== null && value !== undefined));
+    const query = params.toString();
+    return request(`/api/yachts${query ? `?${query}` : ''}`);
+  },
+  yacht: (slug) => request(`/api/yachts/${encodeURIComponent(slug)}`),
+  yachtAvailability: (slug, params) => {
+    const query = new URLSearchParams(params).toString();
+    return request(`/api/yachts/${encodeURIComponent(slug)}/availability?${query}`);
+  },
+  yachtPolicies: () => request('/api/yachts/policies'),
+  yachtDeals: () => request('/api/yacht-deals'),
+  createYachtDeal: (payload) => request('/api/yacht-deals', { method: 'POST', body: payload }),
+  reportYachtPayment: (id) => request(`/api/yacht-deals/${id}/report-payment`, { method: 'POST', body: {} }),
+  yachtOffers: () => request('/api/yacht-offers'),
+  createYachtOffer: (payload) => request('/api/yacht-offers', { method: 'POST', body: payload }),
   plans: () => request('/api/plans'),
   session: () => request('/api/auth/session'),
   login: (payload) => request('/api/auth/login', { method: 'POST', body: payload }),
@@ -56,6 +80,19 @@ export const api = {
     updateProduct: (id, payload) => request(`/api/admin/products/${id}`, { method: 'PUT', body: payload }),
     deleteProduct: (id) => request(`/api/admin/products/${id}`, { method: 'DELETE' }),
     uploadProductImage: (dataUrl) => request('/api/admin/product-images', { method: 'POST', body: { dataUrl } }),
+    yachts: () => request('/api/admin/yachts'),
+    createYacht: (payload) => request('/api/admin/yachts', { method: 'POST', body: payload }),
+    updateYacht: (id, payload) => request(`/api/admin/yachts/${id}`, { method: 'PUT', body: payload }),
+    deleteYacht: (id) => request(`/api/admin/yachts/${id}`, { method: 'DELETE' }),
+    uploadYachtImage: (dataUrl) => request('/api/admin/yacht-images', { method: 'POST', body: { dataUrl } }),
+    yachtDeals: () => request('/api/admin/yacht-deals'),
+    confirmYachtPayment: (id) => request(`/api/admin/yacht-deals/${id}/confirm-payment`, { method: 'POST', body: {} }),
+    updateYachtDeal: (id, payload) => request(`/api/admin/yacht-deals/${id}`, { method: 'PATCH', body: payload }),
+    yachtOffers: () => request('/api/admin/yacht-offers'),
+    updateYachtOffer: (id, payload) => request(`/api/admin/yacht-offers/${id}`, { method: 'PATCH', body: payload }),
+    yachtSettings: () => request('/api/admin/yacht-settings'),
+    updateYachtSettings: (payload) => request('/api/admin/yacht-settings', { method: 'PUT', body: payload }),
+    updateBitcoinAddress: (address) => request('/api/admin/payment-info', { method: 'PUT', body: { address } }),
     orders: () => request('/api/admin/orders'),
     updateOrder: (id, payload) => request(`/api/admin/orders/${id}`, { method: 'PATCH', body: payload }),
     confirmOrderPayment: (id) => request(`/api/admin/orders/${id}/confirm-payment`, { method: 'POST', body: {} }),
@@ -71,8 +108,8 @@ export const api = {
   }
 };
 
-export const money = (cents) => {
+export const money = (cents, currency = 'USD') => {
   const value = Number(cents || 0) / 100;
-  const sign = value < 0 ? '-' : '';
-  return `${sign}$${Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const locale = currency === 'GBP' ? 'en-GB' : 'en-US';
+  return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value);
 };
